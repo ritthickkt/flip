@@ -1,10 +1,10 @@
-# Flip
+# Mira
 
 A tiny macOS menu bar app that switches between two display arrangements: laptop beside the monitor, or laptop below it.
 
 | Shortcut | Action |
 |---|---|
-| `⌃⌥⌘D` | Flip to the other layout |
+| `⌃⌥⌘D` | Switch to the other layout |
 | `⌃⌥⌘1` | Side by Side |
 | `⌃⌥⌘2` | Stacked |
 
@@ -16,19 +16,19 @@ Needs an Apple silicon Mac on macOS 14 or later, with Xcode or its Command Line 
 
 ```sh
 ./build.sh
-open ~/Applications/Flip.app
+open ~/Applications/Mira.app
 ```
 
-Flip turns on Open at Login the first time it runs. You can turn it off in its menu.
+Mira turns on Open at Login the first time it runs. You can turn it off in its menu.
 
 ## Set your layouts
 
-Flip starts with default positions for a laptop and one monitor. To use your own, arrange the displays in System Settings, then choose **Save Current as Side by Side** or **Save Current as Stacked** from the Flip menu. The main display is saved too.
+Mira starts with default positions for a laptop and one monitor. To use your own, arrange the displays in System Settings, then choose **Save Current as Side by Side** or **Save Current as Stacked** from the Mira menu. The main display is saved too.
 
 ## Command line
 
 ```sh
-~/Applications/Flip.app/Contents/MacOS/Flip --flip
-~/Applications/Flip.app/Contents/MacOS/Flip --status
-~/Applications/Flip.app/Contents/MacOS/Flip --save side   # or stacked
+~/Applications/Mira.app/Contents/MacOS/Mira --flip
+~/Applications/Mira.app/Contents/MacOS/Mira --status
+~/Applications/Mira.app/Contents/MacOS/Mira --save side   # or stacked
 ```

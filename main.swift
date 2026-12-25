@@ -1,4 +1,4 @@
-// Flip: toggles between two display arrangements from the menu bar or by hotkey:
+// Mira: toggles between two display arrangements from the menu bar or by hotkey:
 // ⌃⌥⌘D flips, ⌃⌥⌘1 is side by side, ⌃⌥⌘2 is stacked.
 import AppKit
 import Carbon.HIToolbox
@@ -206,7 +206,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             do {
                 try SMAppService.mainApp.register()
                 UserDefaults.standard.set(true, forKey: "didSetLogin")
-            } catch { NSLog("Flip: login item failed: \(error)") }
+            } catch { NSLog("Mira: login item failed: \(error)") }
         }
     }
 
@@ -230,9 +230,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             var ref: EventHotKeyRef?
             let status = RegisterEventHotKey(
                 UInt32(key), UInt32(controlKey | optionKey | cmdKey),
-                EventHotKeyID(signature: 0x464C_4950, id: UInt32(i + 1)),
+                EventHotKeyID(signature: 0x4D49_5241, id: UInt32(i + 1)),
                 GetApplicationEventTarget(), 0, &ref)
-            if status != noErr { NSLog("Flip: hotkey \(i + 1) failed: \(status)") }
+            if status != noErr { NSLog("Mira: hotkey \(i + 1) failed: \(status)") }
             hotKeys.append(ref)
         }
     }
@@ -240,7 +240,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc func refresh() {
         let layout = Displays.matching()
         let image = NSImage(systemSymbolName: layout?.symbol ?? "display",
-                            accessibilityDescription: "Flip: \(layout?.title ?? "no layout")")
+                            accessibilityDescription: "Mira: \(layout?.title ?? "no layout")")
         image?.isTemplate = true
         item.button?.image = image
         item.button?.appearsDisabled = Displays.active().count < 2
@@ -249,13 +249,26 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func apply(_ layout: Layout) {
         if Displays.apply(layout) {
             // Wait for the screens to settle so the overlay lands in the right place.
-            overlay.show(layout.title, symbol: layout.symbol, after: 0.5)
+            announce(layout.title, symbol: layout.symbol, after: 0.5)
         } else {
             let alone = Displays.active().count < 2
-            overlay.show(alone ? "No Monitor Connected" : "Couldn’t Switch Displays",
-                         symbol: "exclamationmark.triangle", after: 0)
+            announce(alone ? "No Monitor Connected" : "Couldn’t Switch Displays",
+                     symbol: "exclamationmark.triangle", after: 0)
         }
         refresh()
+    }
+
+    /// Shows a message in Nokk's notch when Nokk is running and the laptop screen is on, else in the overlay.
+    func announce(_ text: String, symbol: String, after delay: TimeInterval) {
+        let nokk = !NSRunningApplication.runningApplications(withBundleIdentifier: "local.nokk").isEmpty
+        guard nokk, Displays.active().contains(where: { CGDisplayIsBuiltin($0) != 0 }) else {
+            return overlay.show(text, symbol: symbol, after: delay)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            DistributedNotificationCenter.default().postNotificationName(
+                .init("local.mira.message"), object: nil,
+                userInfo: ["text": text, "symbol": symbol], deliverImmediately: true)
+        }
     }
 
     @objc func flip() { apply(Displays.next()) }
@@ -275,7 +288,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             return i
         }
 
-        _ = add("Flip", #selector(flip), key: "d", enabled: connected)
+        _ = add("Switch Layout", #selector(flip), key: "d", enabled: connected)
         menu.addItem(.separator())
         for l in Layout.allCases {
             add(l.title, #selector(choose), l, key: l.key, enabled: Displays.origins(l) != nil)
@@ -288,7 +301,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(.separator())
         add("Open at Login", #selector(toggleLogin))
             .state = SMAppService.mainApp.status == .enabled ? .on : .off
-        _ = add("Quit Flip", #selector(quit))
+        _ = add("Quit Mira", #selector(quit))
     }
 
     func layout(_ sender: NSMenuItem) -> Layout? {
@@ -332,7 +345,7 @@ case "--flip":
     exit(Displays.apply(Displays.next()) ? 0 : 1)
 case "--save":
     guard let l = CommandLine.arguments.last.flatMap(Layout.init), Displays.active().count > 1 else {
-        print("usage: Flip --save side|stacked (with the monitor connected)")
+        print("usage: Mira --save side|stacked (with the monitor connected)")
         exit(1)
     }
     UserDefaults.standard.set(Displays.current(), forKey: l.rawValue)
